@@ -8,6 +8,7 @@ const ROMAJI_ALTS: Record<string, string[]> = {
   ji: ['zi', 'di'], dzu: ['zu'], wo: ['o'],
   sha: ['sya'], shi_: ['si'], shu: ['syu'], sho: ['syo'],
   cha: ['tya'], chu: ['tyu'], cho: ['tyo'],
+  di: ['ji', 'dji'], du: ['zu', 'dzu'],
   ja: ['jya', 'zya'], ju: ['jyu', 'zyu'], jo: ['jyo', 'zyo'],
 }
 

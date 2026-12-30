@@ -9,10 +9,10 @@ import { TypingQuiz } from '@/components/quiz/TypingQuiz'
 import { SpeakButton } from '@/components/SpeakButton'
 import { shuffle } from '@/lib/flashItems'
 import { isLessonPassed, isLessonUnlocked, scorePercent, PASS_PERCENT } from '@/lib/parcours'
-import { FINAL_TEST_SIZE, UNITS, type Lesson, type Unit } from '@/data/curriculum'
+import { ALL_WORDS, FINAL_TEST_SIZE, LOOKALIKES, UNITS, type Lesson, type Unit } from '@/data/curriculum'
 import type { KanaCharacter } from '@/types/kana'
 
-type Step = 'intro' | 'qcm' | 'reverse' | 'typing' | 'result'
+type Step = 'intro' | 'qcm' | 'reverse' | 'typing' | 'words' | 'result'
 // graded : la leçon compte pour la validation. practice : refaire les kana ratés, sans enregistrer.
 type Run = 'graded' | 'practice'
 
@@ -31,11 +31,12 @@ const STEPS: { id: Exclude<Step, 'result'>; label: string }[] = [
   { id: 'qcm', label: 'Lire' },
   { id: 'reverse', label: 'Retrouver' },
   { id: 'typing', label: 'Saisie' },
+  { id: 'words', label: 'Mots' },
 ]
 
 // Un quiz de la leçon. Monté à neuf à chaque étape : useKanaQuiz repart donc de zéro.
-function QuizStep({ mode, pool, cards, onDone }: { mode: 'qcm' | 'reverse' | 'typing'; pool: KanaCharacter[]; cards: KanaCharacter[]; onDone: (r: StepResult) => void }) {
-  const quiz = useKanaQuiz(pool, cards)
+function QuizStep({ mode, pool, groups, cards, onDone }: { mode: 'qcm' | 'reverse' | 'typing' | 'words'; pool: KanaCharacter[]; groups?: KanaCharacter[][]; cards: KanaCharacter[]; onDone: (r: StepResult) => void }) {
+  const quiz = useKanaQuiz(pool, cards, groups)
   const doneRef = useRef(false)
 
   useEffect(() => {
@@ -62,13 +63,15 @@ function QuizStep({ mode, pool, cards, onDone }: { mode: 'qcm' | 'reverse' | 'ty
   }
 
   // Lire : on voit le kana, on choisit sa lecture. Retrouver : on voit la lecture, on choisit le kana.
+  // Mots : on lit un mot entier, on choisit son sens.
   const reverse = mode === 'reverse'
   return (
     <QuizCard
       question={reverse ? quiz.currentCard.romaji : quiz.currentCard.kana}
-      questionLabel={reverse ? 'Quel kana se lit ainsi ?' : undefined}
+      questionLabel={reverse ? 'Quel kana se lit ainsi ?' : mode === 'words' ? `Bonus : que veut dire ce mot ?${quiz.currentCard.kana.includes('ー') ? ' Le trait ー allonge le son.' : ''}` : undefined}
+      questionSub={mode === 'words' && quiz.phase === 'feedback' ? quiz.currentCard.romaji : undefined}
       speakText={reverse ? undefined : quiz.currentCard.kana}
-      choices={quiz.choices.map(c => ({ id: c.id, label: reverse ? c.kana : c.romaji }))}
+      choices={quiz.choices.map(c => ({ id: c.id, label: reverse ? c.kana : mode === 'words' ? c.frenchPhonetic : c.romaji }))}
       selected={quiz.selected}
       correctId={quiz.currentCard.id}
       phase={quiz.phase}
@@ -81,15 +84,22 @@ function QuizStep({ mode, pool, cards, onDone }: { mode: 'qcm' | 'reverse' | 'ty
   )
 }
 
-function LessonIntro({ lesson, cards, onStart }: { lesson: Lesson; cards: KanaCharacter[]; onStart: () => void }) {
+function LessonIntro({ lesson, poolSize, cards, onStart }: { lesson: Lesson; poolSize: number; cards: KanaCharacter[]; onStart: () => void }) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
         {lesson.kind === 'final'
-          ? `${cards.length} kana tirés au hasard parmi les 46. Il faut ${PASS_PERCENT} % de bonnes réponses pour valider.`
+          ? `${cards.length} kana tirés au hasard parmi les ${poolSize}. Il faut ${PASS_PERCENT} % de bonnes réponses pour valider.`
+          : lesson.kind === 'extra'
+            ? 'Ces katakana se ressemblent beaucoup. Repère la différence, puis entraîne-toi. Rien n’est noté ni enregistré.'
           : `Regarde ces ${cards.length} kana et écoute leur son. Ensuite, deux QCM puis une saisie : ${PASS_PERCENT} % de bonnes réponses pour valider.`}
       </p>
-      {lesson.kind === 'lesson' && (
+      {lesson.tips && (
+        <ul className="bg-card border border-border rounded-2xl p-4 space-y-2 text-sm">
+          {lesson.tips.map(t => <li key={t}>{t}</li>)}
+        </ul>
+      )}
+      {lesson.kind !== 'final' && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {cards.map(c => (
             <div key={c.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col items-center gap-1 text-center">
@@ -130,9 +140,11 @@ function LessonResult({
     .map(id => unit.basics.find(k => k.id === id))
     .filter((k): k is KanaCharacter => Boolean(k))
 
+  const words = passed ? lesson.words : []
+
   const title = !graded ? 'Entraînement terminé' : passed ? (lesson.kind === 'final' ? 'Unité terminée !' : 'Leçon validée !') : 'Pas encore'
   const detail = !graded
-    ? `${score} / ${total} bonnes réponses. Ce score n’est pas enregistré : refais la leçon pour la valider.`
+    ? `${score} / ${total} bonnes réponses. Ce score n’est pas enregistré${lesson.kind === 'extra' ? '' : ' : refais la leçon pour la valider'}.`
     : passed
       ? `${score} / ${total} bonnes réponses (${percent} %). Ces kana sont ajoutés à tes révisions.`
       : `${score} / ${total} bonnes réponses (${percent} %). Il en faut ${PASS_PERCENT} % pour valider, tu peux réessayer sans pénalité.`
@@ -154,6 +166,20 @@ function LessonResult({
           <h2 className="text-xl font-bold">{title}</h2>
           <p className="text-sm text-muted-foreground mt-1">{detail}</p>
         </div>
+
+        {words.length > 0 && (
+          <div className="w-full">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Mots que tu peux lire</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {words.map(w => (
+                <span key={w.id} className="px-3 py-1.5 rounded-lg bg-muted text-sm">
+                  <span className="font-jp-serif text-lg mr-1.5">{w.kana}</span>
+                  <span className="text-muted-foreground">{w.frenchPhonetic}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         {wrongKana.length > 0 && (
           <div className="w-full">
@@ -181,7 +207,7 @@ function LessonResult({
             </button>
           )}
           <button onClick={onRetry} className={button}>
-            <RotateCcw size={15} /> {!graded ? 'Refaire la leçon' : passed ? 'Rejouer' : 'Réessayer'}
+            <RotateCcw size={15} /> {lesson.kind === 'extra' ? 'Recommencer' : !graded ? 'Refaire la leçon' : passed ? 'Rejouer' : 'Réessayer'}
           </button>
           <Link to={`/parcours?unite=${unit.id}`} className={button}>Retour au chemin</Link>
         </div>
@@ -193,9 +219,11 @@ function LessonResult({
 function LessonRunner({ unit, lesson, nextLessonId }: { unit: Unit; lesson: Lesson; nextLessonId: string | null }) {
   const { completeLesson } = useProgressContext()
   const [step, setStep] = useState<Step>('intro')
-  const [run, setRun] = useState<Run>('graded')
+  const [run, setRun] = useState<Run>(lesson.kind === 'extra' ? 'practice' : 'graded')
   const [cards, setCards] = useState(() => pickCards(lesson))
   const [results, setResults] = useState<StepResult[]>([])
+
+  const steps = STEPS.filter(s => s.id !== 'words' || (lesson.words.length > 0 && run === 'graded'))
 
   // Les deux premiers quiz gardent leur score et passent à l'étape suivante.
   const next = (to: Step) => (r: StepResult) => {
@@ -206,14 +234,18 @@ function LessonRunner({ unit, lesson, nextLessonId }: { unit: Unit; lesson: Less
   const handleTypingDone = (r: StepResult) => {
     const all = [...results, r]
     if (run === 'graded') {
-      completeLesson(lesson.id, unit.id, cards.map(c => c.id), all.reduce((s, x) => s + x.score, 0), all.reduce((s, x) => s + x.total, 0))
+      completeLesson(lesson.id, unit.script, cards.map(c => c.id), all.reduce((s, x) => s + x.score, 0), all.reduce((s, x) => s + x.total, 0))
     }
     setResults(all)
-    setStep('result')
+    // Mots en bonus, seulement si la leçon est validée. Le score est déjà enregistré.
+    const passed = isLessonPassed(all.reduce((s, x) => s + x.score, 0), all.reduce((s, x) => s + x.total, 0))
+    setStep(run === 'graded' && passed && lesson.words.length > 0 ? 'words' : 'result')
   }
 
+  const showResult = () => setStep('result')
+
   const retry = () => {
-    setRun('graded')
+    setRun(lesson.kind === 'extra' ? 'practice' : 'graded')
     setCards(pickCards(lesson))
     setResults([])
     setStep('intro')
@@ -239,25 +271,26 @@ function LessonRunner({ unit, lesson, nextLessonId }: { unit: Unit; lesson: Less
         </h1>
         {step !== 'result' && (
           <ol className="flex flex-wrap items-center gap-2 mt-3" aria-label="Étapes de la leçon">
-            {STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <li key={s.id} className="flex items-center gap-2 text-xs">
                 <span className={cn(
                   'px-2.5 py-1 rounded-full font-medium transition-colors',
-                  s.id === step ? 'bg-primary text-primary-foreground' : STEPS.findIndex(x => x.id === step) > i ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
+                  s.id === step ? 'bg-primary text-primary-foreground' : steps.findIndex(x => x.id === step) > i ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
                 )}>
                   {s.label}
                 </span>
-                {i < STEPS.length - 1 && <span className="w-3 h-px bg-border" />}
+                {i < steps.length - 1 && <span className="w-3 h-px bg-border" />}
               </li>
             ))}
           </ol>
         )}
       </div>
 
-      {step === 'intro' && <LessonIntro lesson={lesson} cards={cards} onStart={() => setStep('qcm')} />}
-      {step === 'qcm' && <QuizStep key="qcm" mode="qcm" pool={unit.basics} cards={cards} onDone={next('reverse')} />}
-      {step === 'reverse' && <QuizStep key="reverse" mode="reverse" pool={unit.basics} cards={cards} onDone={next('typing')} />}
-      {step === 'typing' && <QuizStep key="typing" mode="typing" pool={unit.basics} cards={cards} onDone={handleTypingDone} />}
+      {step === 'intro' && <LessonIntro lesson={lesson} poolSize={unit.basics.length} cards={cards} onStart={() => setStep('qcm')} />}
+      {step === 'qcm' && <QuizStep key="qcm" mode="qcm" pool={unit.basics} groups={lesson.groups} cards={cards} onDone={next('reverse')} />}
+      {step === 'reverse' && <QuizStep key="reverse" mode="reverse" pool={unit.basics} groups={lesson.groups} cards={cards} onDone={next('typing')} />}
+      {step === 'typing' && <QuizStep key="typing" mode="typing" pool={unit.basics} groups={lesson.groups} cards={cards} onDone={handleTypingDone} />}
+      {step === 'words' && <QuizStep key="words" mode="words" pool={ALL_WORDS} cards={lesson.words} onDone={showResult} />}
       {step === 'result' && (
         <LessonResult unit={unit} lesson={lesson} results={results} graded={run === 'graded'} nextLessonId={nextLessonId} onRetry={retry} onPractice={practice} />
       )}
@@ -268,6 +301,8 @@ function LessonRunner({ unit, lesson, nextLessonId }: { unit: Unit; lesson: Less
 export function ParcoursLessonPage() {
   const { lessonId } = useParams()
   const { progress } = useProgressContext()
+  if (lessonId === LOOKALIKES.id) return <LessonRunner key={lessonId} unit={UNITS[1]} lesson={LOOKALIKES} nextLessonId={null} />
+
   const unitIndex = UNITS.findIndex(u => u.lessons.some(l => l.id === lessonId))
   if (unitIndex < 0) return <Navigate to="/parcours" replace /> // adresse inconnue
 

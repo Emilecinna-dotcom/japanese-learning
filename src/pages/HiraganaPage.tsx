@@ -96,7 +96,7 @@ export function HiraganaPage() {
   }
 
   const learnedSet = new Set(progress.hiragana.learned)
-  const learnedCount = learnedSet.size
+  const learnedCount = baseKana.filter(k => learnedSet.has(k.id)).length
   const totalBase = baseKana.length
 
   const rowOptions = [

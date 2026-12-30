@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Sparkles, Sprout, Repeat2, X, Check, Flame, ArrowRight, BookOpenCheck, Sun } from 'lucide-react'
 import { SpeakButton } from '@/components/SpeakButton'
 import { isDue } from '@/lib/srs'
-import { ALL_FLASH_ITEMS, savedWordsToItems, TYPE_LABELS, TYPE_COLORS, shuffle, type FlashItem } from '@/lib/flashItems'
+import { ALL_FLASH_ITEMS, lessonItems, savedWordsToItems, TYPE_LABELS, TYPE_COLORS, shuffle, type FlashItem } from '@/lib/flashItems'
 import { useProgressContext } from '@/hooks/useProgress'
 
 // Objectif quotidien
@@ -34,7 +34,7 @@ export function SessionDuJourPage() {
   const pools = useMemo(() => {
     const isNew: FlashItem[] = []
     const due: FlashItem[] = []
-    const items = [...ALL_FLASH_ITEMS, ...savedWordsToItems(progress.savedWords ?? {})]
+    const items = [...ALL_FLASH_ITEMS, ...lessonItems(progress.flashcards), ...savedWordsToItems(progress.savedWords ?? {})]
     for (const it of items) {
       const srs = progress.flashcards[it.id]
       if (!srs) isNew.push(it)

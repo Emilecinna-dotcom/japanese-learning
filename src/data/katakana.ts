@@ -1,4 +1,5 @@
 import type { KanaCharacter, KanaRow } from '@/types/kana'
+import { HIRAGANA_DAKUTEN } from './hiragana.ts' // extension .ts : permet de lancer curriculum.check.ts avec Node
 
 export const KATAKANA_ROWS: KanaRow[] = [
   {
@@ -122,9 +123,9 @@ export const KATAKANA_YOUON: KanaCharacter[] = [
   { id: 'SHA', kana: 'シャ', romaji: 'sha', frenchPhonetic: "'cha'",  row: 'sh-youon', column: 0, isDigraph: true, strokeCount: 5 },
   { id: 'SHU', kana: 'シュ', romaji: 'shu', frenchPhonetic: "'chou'", row: 'sh-youon', column: 1, isDigraph: true, strokeCount: 5 },
   { id: 'SHO', kana: 'ショ', romaji: 'sho', frenchPhonetic: "'cho'",  row: 'sh-youon', column: 2, isDigraph: true, strokeCount: 4 },
-  { id: 'CHA', kana: 'チャ', romaji: 'cha', frenchPhonetic: "'cha'",  row: 'ch-youon', column: 0, isDigraph: true, strokeCount: 5 },
+  { id: 'CHA', kana: 'チャ', romaji: 'cha', frenchPhonetic: "'tcha'",  row: 'ch-youon', column: 0, isDigraph: true, strokeCount: 5 },
   { id: 'CHU', kana: 'チュ', romaji: 'chu', frenchPhonetic: "'tchou'",row: 'ch-youon', column: 1, isDigraph: true, strokeCount: 5 },
-  { id: 'CHO', kana: 'チョ', romaji: 'cho', frenchPhonetic: "'cho'",  row: 'ch-youon', column: 2, isDigraph: true, strokeCount: 4 },
+  { id: 'CHO', kana: 'チョ', romaji: 'cho', frenchPhonetic: "'tcho'",  row: 'ch-youon', column: 2, isDigraph: true, strokeCount: 4 },
   { id: 'NYA', kana: 'ニャ', romaji: 'nya', frenchPhonetic: "'nya'",  row: 'ny-youon', column: 0, isDigraph: true, strokeCount: 5 },
   { id: 'NYU', kana: 'ニュ', romaji: 'nyu', frenchPhonetic: "'nyou'", row: 'ny-youon', column: 1, isDigraph: true, strokeCount: 5 },
   { id: 'NYO', kana: 'ニョ', romaji: 'nyo', frenchPhonetic: "'nyo'",  row: 'ny-youon', column: 2, isDigraph: true, strokeCount: 4 },
@@ -156,6 +157,14 @@ export const KATAKANA_YOUON: KanaCharacter[] = [
 ]
 
 export const ALL_KATAKANA: KanaCharacter[] = KATAKANA_ROWS.flatMap(r => r.characters)
+
+// Mêmes sons que les hiragana modifiés : dans Unicode, chaque katakana est 0x60 plus loin que son hiragana.
+export const KATAKANA_DAKUTEN: KanaCharacter[] = HIRAGANA_DAKUTEN.map(c => {
+  const kana = String.fromCharCode(c.kana.charCodeAt(0) + 0x60)
+  const [base, mark] = kana.normalize('NFD') // ガ = カ + ゛
+  const strokes = ALL_KATAKANA.find(k => k.kana === base)!.strokeCount
+  return { ...c, id: c.id.toUpperCase(), kana, strokeCount: strokes + (mark === '\u3099' ? 2 : 1) }
+})
 
 export const KATAKANA_MAP: Record<string, KanaCharacter> = Object.fromEntries(
   ALL_KATAKANA.map(c => [c.id, c])
