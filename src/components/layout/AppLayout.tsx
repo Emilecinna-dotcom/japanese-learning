@@ -198,7 +198,7 @@ export function AppLayout() {
           <div className="space-y-1">
             <NavItemMobile to="/" label="Accueil" end onClick={() => setMobileOpen(false)} />
             <NavItemMobile to="/session" label="✦ Session du jour — 今日" onClick={() => setMobileOpen(false)} />
-            <NavItemMobile to="/parcours" label="道 Parcours — hiragana" onClick={() => setMobileOpen(false)} />
+            <NavItemMobile to="/parcours" label="道 Parcours — kana" onClick={() => setMobileOpen(false)} />
           </div>
 
           <div>

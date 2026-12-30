@@ -9,7 +9,7 @@ import { TypingQuiz } from '@/components/quiz/TypingQuiz'
 import { SpeakButton } from '@/components/SpeakButton'
 import { shuffle } from '@/lib/flashItems'
 import { isLessonPassed, isLessonUnlocked, scorePercent, PASS_PERCENT } from '@/lib/parcours'
-import { BASIC_HIRAGANA, FINAL_TEST_SIZE, HIRAGANA_UNIT, LESSON_IDS, type Lesson } from '@/data/curriculum'
+import { FINAL_TEST_SIZE, UNITS, type Lesson, type Unit } from '@/data/curriculum'
 import type { KanaCharacter } from '@/types/kana'
 
 type Step = 'intro' | 'qcm' | 'reverse' | 'typing' | 'result'
@@ -34,8 +34,8 @@ const STEPS: { id: Exclude<Step, 'result'>; label: string }[] = [
 ]
 
 // Un quiz de la leçon. Monté à neuf à chaque étape : useKanaQuiz repart donc de zéro.
-function QuizStep({ mode, cards, onDone }: { mode: 'qcm' | 'reverse' | 'typing'; cards: KanaCharacter[]; onDone: (r: StepResult) => void }) {
-  const quiz = useKanaQuiz(BASIC_HIRAGANA, cards)
+function QuizStep({ mode, pool, cards, onDone }: { mode: 'qcm' | 'reverse' | 'typing'; pool: KanaCharacter[]; cards: KanaCharacter[]; onDone: (r: StepResult) => void }) {
+  const quiz = useKanaQuiz(pool, cards)
   const doneRef = useRef(false)
 
   useEffect(() => {
@@ -112,8 +112,9 @@ function LessonIntro({ lesson, cards, onStart }: { lesson: Lesson; cards: KanaCh
 }
 
 function LessonResult({
-  lesson, results, graded, nextLessonId, onRetry, onPractice,
+  unit, lesson, results, graded, nextLessonId, onRetry, onPractice,
 }: {
+  unit: Unit
   lesson: Lesson
   results: StepResult[]
   graded: boolean
@@ -126,7 +127,7 @@ function LessonResult({
   const percent = scorePercent(score, total)
   const passed = graded && isLessonPassed(score, total)
   const wrongKana = [...new Set(results.flatMap(r => r.wrongIds))]
-    .map(id => BASIC_HIRAGANA.find(k => k.id === id))
+    .map(id => unit.basics.find(k => k.id === id))
     .filter((k): k is KanaCharacter => Boolean(k))
 
   const title = !graded ? 'Entraînement terminé' : passed ? (lesson.kind === 'final' ? 'Unité terminée !' : 'Leçon validée !') : 'Pas encore'
@@ -182,14 +183,14 @@ function LessonResult({
           <button onClick={onRetry} className={button}>
             <RotateCcw size={15} /> {!graded ? 'Refaire la leçon' : passed ? 'Rejouer' : 'Réessayer'}
           </button>
-          <Link to="/parcours" className={button}>Retour au chemin</Link>
+          <Link to={`/parcours?unite=${unit.id}`} className={button}>Retour au chemin</Link>
         </div>
       </div>
     </div>
   )
 }
 
-function LessonRunner({ lesson, nextLessonId }: { lesson: Lesson; nextLessonId: string | null }) {
+function LessonRunner({ unit, lesson, nextLessonId }: { unit: Unit; lesson: Lesson; nextLessonId: string | null }) {
   const { completeLesson } = useProgressContext()
   const [step, setStep] = useState<Step>('intro')
   const [run, setRun] = useState<Run>('graded')
@@ -205,7 +206,7 @@ function LessonRunner({ lesson, nextLessonId }: { lesson: Lesson; nextLessonId: 
   const handleTypingDone = (r: StepResult) => {
     const all = [...results, r]
     if (run === 'graded') {
-      completeLesson(lesson.id, cards.map(c => c.id), all.reduce((s, x) => s + x.score, 0), all.reduce((s, x) => s + x.total, 0))
+      completeLesson(lesson.id, unit.id, cards.map(c => c.id), all.reduce((s, x) => s + x.score, 0), all.reduce((s, x) => s + x.total, 0))
     }
     setResults(all)
     setStep('result')
@@ -229,7 +230,7 @@ function LessonRunner({ lesson, nextLessonId }: { lesson: Lesson; nextLessonId: 
   return (
     <div className="max-w-2xl mx-auto w-full space-y-5">
       <div>
-        <Link to="/parcours" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <Link to={`/parcours?unite=${unit.id}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft size={14} /> Retour au chemin
         </Link>
         <h1 className="text-2xl font-bold mt-2">
@@ -254,11 +255,11 @@ function LessonRunner({ lesson, nextLessonId }: { lesson: Lesson; nextLessonId: 
       </div>
 
       {step === 'intro' && <LessonIntro lesson={lesson} cards={cards} onStart={() => setStep('qcm')} />}
-      {step === 'qcm' && <QuizStep key="qcm" mode="qcm" cards={cards} onDone={next('reverse')} />}
-      {step === 'reverse' && <QuizStep key="reverse" mode="reverse" cards={cards} onDone={next('typing')} />}
-      {step === 'typing' && <QuizStep key="typing" mode="typing" cards={cards} onDone={handleTypingDone} />}
+      {step === 'qcm' && <QuizStep key="qcm" mode="qcm" pool={unit.basics} cards={cards} onDone={next('reverse')} />}
+      {step === 'reverse' && <QuizStep key="reverse" mode="reverse" pool={unit.basics} cards={cards} onDone={next('typing')} />}
+      {step === 'typing' && <QuizStep key="typing" mode="typing" pool={unit.basics} cards={cards} onDone={handleTypingDone} />}
       {step === 'result' && (
-        <LessonResult lesson={lesson} results={results} graded={run === 'graded'} nextLessonId={nextLessonId} onRetry={retry} onPractice={practice} />
+        <LessonResult unit={unit} lesson={lesson} results={results} graded={run === 'graded'} nextLessonId={nextLessonId} onRetry={retry} onPractice={practice} />
       )}
     </div>
   )
@@ -267,11 +268,17 @@ function LessonRunner({ lesson, nextLessonId }: { lesson: Lesson; nextLessonId: 
 export function ParcoursLessonPage() {
   const { lessonId } = useParams()
   const { progress } = useProgressContext()
-  const index = LESSON_IDS.indexOf(lessonId ?? '')
+  const unitIndex = UNITS.findIndex(u => u.lessons.some(l => l.id === lessonId))
+  if (unitIndex < 0) return <Navigate to="/parcours" replace /> // adresse inconnue
 
-  // Adresse inconnue ou leçon verrouillée : retour au chemin.
-  if (index < 0 || !isLessonUnlocked(index, LESSON_IDS, progress.parcours)) return <Navigate to="/parcours" replace />
+  const unit = UNITS[unitIndex]
+  const ids = unit.lessons.map(l => l.id)
+  const index = ids.indexOf(lessonId ?? '')
+  if (!isLessonUnlocked(index, ids, progress.parcours)) return <Navigate to={`/parcours?unite=${unit.id}`} replace />
+
+  // Après le test final, on enchaîne sur la première leçon de l'unité suivante.
+  const nextLessonId = ids[index + 1] ?? UNITS[unitIndex + 1]?.lessons[0].id ?? null
 
   // key : changer de leçon (bouton « Leçon suivante ») remet tout l'état à zéro.
-  return <LessonRunner key={lessonId} lesson={HIRAGANA_UNIT.lessons[index]} nextLessonId={LESSON_IDS[index + 1] ?? null} />
+  return <LessonRunner key={lessonId} unit={unit} lesson={unit.lessons[index]} nextLessonId={nextLessonId} />
 }
