@@ -190,18 +190,18 @@ export function useProgress() {
 
   // Enregistre une leçon du parcours. Validée (>= 80 %) : les kana passent en « appris » et leur
   // première révision est planifiée, sans écraser une carte qui a déjà un historique.
-  const completeLesson = useCallback((lessonId: string, kanaIds: string[], score: number, total: number) => {
+  const completeLesson = useCallback((lessonId: string, type: 'hiragana' | 'katakana', kanaIds: string[], score: number, total: number) => {
     setProgress(prev => {
       const parcours = { ...prev.parcours, [lessonId]: { best: nextBest(prev.parcours?.[lessonId]?.best, score, total) } }
       let updated: ProgressState = { ...prev, parcours }
       if (isLessonPassed(score, total)) {
-        const learned = [...new Set([...prev.hiragana.learned, ...kanaIds])]
+        const learned = [...new Set([...prev[type].learned, ...kanaIds])]
         const flashcards = { ...prev.flashcards }
         for (const id of kanaIds) {
-          const cardId = `hira-${id}`
+          const cardId = `${type === 'hiragana' ? 'hira' : 'kata'}-${id}`
           if (!flashcards[cardId]) flashcards[cardId] = computeNextReview(createFlashcard(cardId, 'kana'), 2)
         }
-        updated = { ...updated, hiragana: { ...prev.hiragana, learned }, flashcards }
+        updated = { ...updated, [type]: { ...prev[type], learned }, flashcards }
       }
       return updateStudyStreak(updated)
     })

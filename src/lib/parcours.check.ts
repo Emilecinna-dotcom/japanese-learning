@@ -1,6 +1,6 @@
 // Contrôle de la logique du parcours. Lancer : node src/lib/parcours.check.ts
 // Rien n'est affiché si tout passe, une erreur est levée au premier écart.
-import { PASS_PERCENT, scorePercent, isLessonPassed, nextBest, isLessonUnlocked } from './parcours.ts'
+import { PASS_PERCENT, scorePercent, isLessonPassed, nextBest, isLessonUnlocked, currentUnit } from './parcours.ts'
 
 function eq<T>(actual: T, expected: T, label: string) {
   if (actual !== expected) throw new Error(`${label} : attendu ${String(expected)}, obtenu ${String(actual)}`)
@@ -32,3 +32,10 @@ eq(isLessonUnlocked(1, ids, { l1: { best: 80 } }), true, 'leçon 2 ouverte si le
 eq(isLessonUnlocked(2, ids, { l1: { best: 100 } }), false, 'leçon 3 fermée si leçon 2 non faite')
 eq(isLessonUnlocked(3, ids, { l1: { best: 100 }, l2: { best: 100 }, l3: { best: 100 } }), false, 'index hors liste')
 eq(isLessonUnlocked(-1, ids, {}), false, 'index négatif')
+
+// Unité en cours
+const units = [{ id: 'a', lessons: [{ id: 'l1' }, { id: 'l2' }] }, { id: 'b', lessons: [{ id: 'l3' }] }]
+eq(currentUnit(units, {}).id, 'a', 'départ : première unité')
+eq(currentUnit(units, { l1: { best: 100 }, l2: { best: 70 } }).id, 'a', 'unité 1 pas finie')
+eq(currentUnit(units, { l1: { best: 100 }, l2: { best: 80 } }).id, 'b', 'unité 1 finie : unité 2')
+eq(currentUnit(units, { l1: { best: 100 }, l2: { best: 80 }, l3: { best: 90 } }).id, 'b', 'tout fini : dernière unité')

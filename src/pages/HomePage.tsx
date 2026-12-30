@@ -5,8 +5,8 @@ import { ALL_KATAKANA } from '@/data/katakana'
 import { KANJI_N5 } from '@/data/kanji-n5'
 import { ALL_THEMES } from '@/data/vocabulary'
 import { useProgressContext } from '@/hooks/useProgress'
-import { HIRAGANA_UNIT } from '@/data/curriculum'
-import { PASS_PERCENT } from '@/lib/parcours'
+import { UNITS } from '@/data/curriculum'
+import { currentUnit, PASS_PERCENT } from '@/lib/parcours'
 
 // ── Phrase du jour ──────────────────────────────────────────────
 const PHRASES = [
@@ -62,9 +62,10 @@ function MiniBar({ pct, color }: { pct: number; color: string }) {
 export function HomePage() {
   const { progress, getTodayDueCount } = useProgressContext()
   const dueCount = getTodayDueCount()
-  // Première leçon du parcours pas encore validée (undefined = unité terminée)
-  const nextLesson = HIRAGANA_UNIT.lessons.find(l => (progress.parcours[l.id]?.best ?? 0) < PASS_PERCENT)
-  const lessonsDone = HIRAGANA_UNIT.lessons.filter(l => (progress.parcours[l.id]?.best ?? 0) >= PASS_PERCENT).length
+  // Première leçon du parcours pas encore validée (undefined = tout est terminé)
+  const unit = currentUnit(UNITS, progress.parcours)
+  const nextLesson = unit.lessons.find(l => (progress.parcours[l.id]?.best ?? 0) < PASS_PERCENT)
+  const lessonsDone = unit.lessons.filter(l => (progress.parcours[l.id]?.best ?? 0) >= PASS_PERCENT).length
 
   const hiraganaBase = ALL_HIRAGANA.slice(0, 46)
   const totalVocab = ALL_THEMES.reduce((s, t) => s + t.items.length, 0)
@@ -185,16 +186,16 @@ export function HomePage() {
             <RouteIcon size={22} className="text-primary" />
           </div>
           <div className="relative z-10 flex-1 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-0.5">Unité 1 · Hiragana</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-0.5">Unité {UNITS.indexOf(unit) + 1} · {unit.title}</p>
             <p className="text-lg font-bold text-foreground leading-tight">Parcours</p>
             <p className="text-sm text-muted-foreground mt-0.5">
               {nextLesson
                 ? `${lessonsDone === 0 ? 'Première leçon' : 'Prochaine leçon'} : ${nextLesson.title}`
-                : 'Unité terminée, tous les hiragana sont validés'}
+                : 'Parcours terminé, tous les kana sont validés'}
             </p>
           </div>
           <span className="relative z-10 hidden sm:inline text-xs font-semibold tabular-nums text-muted-foreground shrink-0">
-            {lessonsDone} / {HIRAGANA_UNIT.lessons.length}
+            {lessonsDone} / {unit.lessons.length}
           </span>
           <ArrowRight size={18} className="relative z-10 text-primary group-hover:translate-x-1 transition-transform shrink-0" />
         </Link>

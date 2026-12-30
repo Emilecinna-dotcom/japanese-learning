@@ -20,6 +20,14 @@ Validé avec Audric le 01/10/2026 et **implémenté le même jour**. Version 1 :
 
 **Lancer les contrôles :** `node src/lib/parcours.check.ts && node src/data/curriculum.check.ts` (Node 24 exécute le TypeScript directement, rien à installer).
 
+## Unité 2 : katakana (30/12/2026)
+
+- Même moteur, aucun écran copié : `buildUnit()` dans `curriculum.ts` fabrique les deux unités à partir de `HIRAGANA_ROWS` et `KATAKANA_ROWS`. Leçons `kata-1` à `kata-10`, puis `kata-final`.
+- Deux onglets en haut de `/parcours`. L'adresse `?unite=katakana` choisit l'unité ; sans elle, on ouvre la première unité pas encore finie (`currentUnit()`).
+- Les katakana sont ouverts tout de suite, sans attendre la fin des hiragana. Dans chaque unité, les leçons se débloquent toujours une par une.
+- `completeLesson` reçoit l'alphabet : les kana vont dans `progress.katakana.learned` et les cartes de révision s'appellent `kata-<id>`.
+- Ne jamais renommer les identifiants de leçon : ils servent de clé à la progression enregistrée.
+
 ## Pourquoi
 
 Le site a déjà le moteur de mémoire (SM-2), la série de jours et la session du jour. Ce qui manque, c'est un **ordre pédagogique** : le contenu est rangé par modules (kana, thèmes de vocabulaire), pas en leçons qui se débloquent. Le parcours ajoute cet ordre, il ne remplace rien.
@@ -57,4 +65,4 @@ Hors périmètre volontairement : points d'expérience (XP), vies, objectif du j
 
 ## Suite possible
 
-Unité 2 (dakuten et youon), unité katakana, puis vocabulaire et grammaire N5. Ensuite seulement : XP et objectif du jour. Les vies sont écartées : elles bloquent la révision.
+Unité 3 (dakuten et youon), puis vocabulaire et grammaire N5. Ensuite seulement : XP et objectif du jour. Les vies sont écartées : elles bloquent la révision.
