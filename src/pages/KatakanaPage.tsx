@@ -90,7 +90,7 @@ export function KatakanaPage() {
   }
 
   const learnedSet = new Set(progress.katakana.learned)
-  const learnedCount = learnedSet.size
+  const learnedCount = ALL_KATAKANA.filter(k => learnedSet.has(k.id)).length
   const totalBase = ALL_KATAKANA.length
 
   const rowOptions = [

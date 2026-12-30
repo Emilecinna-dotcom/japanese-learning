@@ -28,11 +28,19 @@ Validé avec Audric le 01/10/2026 et **implémenté le même jour**. Version 1 :
 - `completeLesson` reçoit l'alphabet : les kana vont dans `progress.katakana.learned` et les cartes de révision s'appellent `kata-<id>`.
 - Ne jamais renommer les identifiants de leçon : ils servent de clé à la progression enregistrée.
 
+## Unités 3 et 4, mots et katakana qui se ressemblent (30/12/2026)
+
+- **Sons modifiés** : `sons-hira-1` à `10` et `sons-kata-1` à `10`, plus un test final chacun. 58 sons par alphabet (゛, ゜ et petits ya, yu, yo). Les katakana modifiés sont calculés depuis les hiragana (`KATAKANA_DAKUTEN`).
+- **Mots** : après une leçon de katakana validée, 2 à 4 vrais mots à lire. Bonus, sans effet sur la note. Un mot n'emploie que des kana déjà appris, `curriculum.check.ts` le vérifie.
+- **シ ou ツ ?** (`kata-sosies`) : entraînement libre, rien n'est enregistré. Les mauvaises réponses viennent du même groupe de ressemblance (`groups`).
+- Les sons modifiés entrent en révision seulement une fois validés (`lessonItems`), jamais en « nouveautés ».
+- `registerSW` dans `main.tsx` : la page se recharge seule quand une nouvelle version est en ligne. Une leçon ouverte à ce moment repart de zéro, la progression enregistrée est gardée.
+
 ## Pourquoi
 
 Le site a déjà le moteur de mémoire (SM-2), la série de jours et la session du jour. Ce qui manque, c'est un **ordre pédagogique** : le contenu est rangé par modules (kana, thèmes de vocabulaire), pas en leçons qui se débloquent. Le parcours ajoute cet ordre, il ne remplace rien.
 
-Hors périmètre volontairement : points d'expérience (XP), vies, objectif du jour, dakuten et youon (unité 2).
+Hors périmètre volontairement : points d'expérience (XP), vies, objectif du jour.
 
 ## Ce que l'utilisateur voit
 
@@ -65,4 +73,4 @@ Hors périmètre volontairement : points d'expérience (XP), vies, objectif du j
 
 ## Suite possible
 
-Unité 3 (dakuten et youon), puis vocabulaire et grammaire N5. Ensuite seulement : XP et objectif du jour. Les vies sont écartées : elles bloquent la révision.
+Vocabulaire et grammaire N5. Ensuite seulement : XP et objectif du jour. Les vies sont écartées : elles bloquent la révision.

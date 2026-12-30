@@ -26,12 +26,15 @@ function generateChoices(correct: KanaCharacter, all: KanaCharacter[], count = 4
   return shuffle([correct, ...distractors])
 }
 
-function buildInitialState(deckSource: KanaCharacter[], allKana: KanaCharacter[]): QuizState {
+const poolFor = (k: KanaCharacter, all: KanaCharacter[], groups?: KanaCharacter[][]) =>
+  groups?.find(g => g.some(c => c.id === k.id)) ?? all
+
+function buildInitialState(deckSource: KanaCharacter[], allKana: KanaCharacter[], groups?: KanaCharacter[][]): QuizState {
   const deck = shuffle(deckSource)
   return {
     deck,
     currentIndex: 0,
-    choices: deck.length > 0 ? generateChoices(deck[0], allKana) : [],
+    choices: deck.length > 0 ? generateChoices(deck[0], poolFor(deck[0], allKana, groups)) : [],
     selected: null,
     score: 0,
     phase: 'question',
@@ -40,14 +43,15 @@ function buildInitialState(deckSource: KanaCharacter[], allKana: KanaCharacter[]
   }
 }
 
-export function useKanaQuiz(allKana: KanaCharacter[], subset?: KanaCharacter[]) {
+// groups : si le kana est dans un groupe, les mauvaises réponses viennent de ce groupe (kana qui se ressemblent).
+export function useKanaQuiz(allKana: KanaCharacter[], subset?: KanaCharacter[], groups?: KanaCharacter[][]) {
   const deckSource = subset ?? allKana
 
-  const [state, setState] = useState<QuizState>(() => buildInitialState(deckSource, allKana))
+  const [state, setState] = useState<QuizState>(() => buildInitialState(deckSource, allKana, groups))
 
   // Réinitialise quand le filtre change (comme useVocabQuiz)
   useEffect(() => {
-    setState(buildInitialState(deckSource, allKana))
+    setState(buildInitialState(deckSource, allKana, groups))
   }, [deckSource, allKana]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentCard = state.deck[state.currentIndex] as KanaCharacter | undefined
@@ -74,22 +78,22 @@ export function useKanaQuiz(allKana: KanaCharacter[], subset?: KanaCharacter[]) 
       return {
         ...prev,
         currentIndex: nextIndex,
-        choices: generateChoices(nextCard, allKana),
+        choices: generateChoices(nextCard, poolFor(nextCard, allKana, groups)),
         selected: null,
         phase: 'question',
       }
     })
-  }, [allKana])
+  }, [allKana, groups])
 
   const restart = useCallback(() => {
-    setState(buildInitialState(deckSource, allKana))
-  }, [deckSource, allKana])
+    setState(buildInitialState(deckSource, allKana, groups))
+  }, [deckSource, allKana, groups])
 
   const retryWrong = useCallback(() => {
     const wrongKana = allKana.filter(k => state.wrongIds.includes(k.id))
     if (wrongKana.length === 0) return
-    setState(buildInitialState(wrongKana, allKana))
-  }, [state.wrongIds, allKana])
+    setState(buildInitialState(wrongKana, allKana, groups))
+  }, [state.wrongIds, allKana, groups])
 
   const durationSeconds = Math.round((Date.now() - state.startTime) / 1000)
 

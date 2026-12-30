@@ -4,7 +4,7 @@ import { Check, Flame, Lock, Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useProgressContext } from '@/hooks/useProgress'
 import { currentUnit, isLessonUnlocked, PASS_PERCENT } from '@/lib/parcours'
-import { UNITS } from '@/data/curriculum'
+import { LOOKALIKES, UNITS } from '@/data/curriculum'
 
 // Géométrie du chemin : les pastilles zigzaguent (centre, droite, centre, gauche) et une courbe les relie.
 const WIDTH = 320
@@ -84,6 +84,16 @@ export function ParcoursPage() {
           <span className="text-xs text-muted-foreground tabular-nums shrink-0">{doneCount} / {LESSONS.length}</span>
         </div>
       </div>
+
+      {unit.id === 'katakana' && (
+        <Link to={`/parcours/${LOOKALIKES.id}`} className="flex items-center gap-4 bg-card border border-border rounded-2xl p-4 hover:bg-muted transition-colors">
+          <span className="font-jp-serif text-3xl leading-none text-primary shrink-0">シツ</span>
+          <span>
+            <span className="block text-sm font-semibold">Ne plus les confondre</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">Entraînement libre sur les katakana qui se ressemblent</span>
+          </span>
+        </Link>
+      )}
 
       <div className="relative mx-auto" style={{ width: WIDTH, height: HEIGHT }}>
         <svg className="absolute inset-0" width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} fill="none" aria-hidden="true">

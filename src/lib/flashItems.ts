@@ -1,8 +1,8 @@
-import { ALL_HIRAGANA } from '@/data/hiragana'
-import { ALL_KATAKANA } from '@/data/katakana'
+import { ALL_HIRAGANA, HIRAGANA_YOUON } from '@/data/hiragana'
+import { ALL_KATAKANA, KATAKANA_DAKUTEN, KATAKANA_YOUON } from '@/data/katakana'
 import { KANJI_N5 } from '@/data/kanji-n5'
 import { ALL_THEMES } from '@/data/vocabulary'
-import type { SavedWord } from '@/types/progress'
+import type { FlashcardSRS, SavedWord } from '@/types/progress'
 
 export interface FlashItem {
   id: string
@@ -67,6 +67,14 @@ export function buildAllFlashItems(): FlashItem[] {
 }
 
 export const ALL_FLASH_ITEMS = buildAllFlashItems()
+
+const LESSON_ONLY: FlashItem[] = [
+  ...HIRAGANA_YOUON.map(k => ({ id: `hira-${k.id}`, front: k.kana, back: k.romaji, type: 'kana' as const })),
+  ...[...KATAKANA_DAKUTEN, ...KATAKANA_YOUON].map(k => ({ id: `kata-${k.id}`, front: k.kana, back: k.romaji, type: 'kana' as const })),
+]
+
+/** Sons modifiés : ils n'entrent en révision qu'une fois validés dans le parcours, jamais en « nouveautés ». */
+export const lessonItems = (cards: Record<string, FlashcardSRS>) => LESSON_ONLY.filter(i => cards[i.id])
 
 /** Mots mis de côté depuis la lecture, transformés en cartes (type vocab). */
 export function savedWordsToItems(saved: Record<string, SavedWord>): FlashItem[] {

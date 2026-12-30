@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Zap, RotateCcw, Trophy, X, Check } from 'lucide-react'
 import { SpeakButton } from '@/components/SpeakButton'
 import { isDue } from '@/lib/srs'
-import { ALL_FLASH_ITEMS, savedWordsToItems, TYPE_LABELS, TYPE_COLORS, shuffle, type FlashItem } from '@/lib/flashItems'
+import { ALL_FLASH_ITEMS, lessonItems, savedWordsToItems, TYPE_LABELS, TYPE_COLORS, shuffle, type FlashItem } from '@/lib/flashItems'
 import { useProgressContext } from '@/hooks/useProgress'
 
 const SESSION_SIZE = 20
@@ -23,7 +23,7 @@ export function FlashcardsPage() {
   const isRating = useRef(false)
 
   const allItems = useMemo(
-    () => [...ALL_FLASH_ITEMS, ...savedWordsToItems(progress.savedWords ?? {})],
+    () => [...ALL_FLASH_ITEMS, ...lessonItems(progress.flashcards), ...savedWordsToItems(progress.savedWords ?? {})],
     [progress.savedWords]
   )
 

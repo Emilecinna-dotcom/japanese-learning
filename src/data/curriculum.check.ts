@@ -1,5 +1,5 @@
 // Contrôle du parcours. Lancer : node src/data/curriculum.check.ts
-import { UNITS, FINAL_TEST_SIZE } from './curriculum.ts'
+import { UNITS, FINAL_TEST_SIZE, LOOKALIKES, ALL_WORDS } from './curriculum.ts'
 import { HIRAGANA_ROWS } from './hiragana.ts'
 import { KATAKANA_ROWS } from './katakana.ts'
 
@@ -7,13 +7,14 @@ function eq<T>(actual: T, expected: T, label: string) {
   if (actual !== expected) throw new Error(`${label} : attendu ${String(expected)}, obtenu ${String(actual)}`)
 }
 
-eq(UNITS.map(u => u.id).join(','), 'hiragana,katakana', 'les deux unités, dans l’ordre')
+eq(UNITS.map(u => u.id).join(','), 'hiragana,katakana,sons-hiragana,sons-katakana', 'les quatre unités, dans l’ordre')
 
 // Identifiants uniques sur tout le parcours (ils servent de clé de progression et d'adresse)
 const ids = UNITS.flatMap(u => u.lessons.map(l => l.id))
 eq(new Set(ids).size, ids.length, 'identifiants de leçon uniques')
 // Ne jamais les renommer : la progression déjà enregistrée sur les téléphones serait perdue
 eq(UNITS[0].lessons.map(l => l.id).join(','), 'hira-1,hira-2,hira-3,hira-4,hira-5,hira-6,hira-7,hira-8,hira-9,hira-10,hira-final', 'identifiants hiragana inchangés')
+eq(UNITS[1].lessons.map(l => l.id).join(','), 'kata-1,kata-2,kata-3,kata-4,kata-5,kata-6,kata-7,kata-8,kata-9,kata-10,kata-final', 'identifiants katakana inchangés')
 
 for (const [unit, rows, script] of [[UNITS[0], HIRAGANA_ROWS, /^\p{Script=Hiragana}$/u], [UNITS[1], KATAKANA_ROWS, /^\p{Script=Katakana}$/u]] as const) {
   const lessons = unit.lessons.filter(l => l.kind === 'lesson')
@@ -42,3 +43,27 @@ for (const [unit, rows, script] of [[UNITS[0], HIRAGANA_ROWS, /^\p{Script=Hiraga
 
 // Même leçon, même lecture dans les deux alphabets (repère une faute de saisie dans les données)
 eq(UNITS[1].lessons.map(l => l.characters.map(c => c.romaji).join()).join('|'), UNITS[0].lessons.map(l => l.characters.map(c => c.romaji).join()).join('|'), 'mêmes lectures dans le même ordre')
+
+// Sons modifiés : 25 kana à ゛ ou ゜ et 33 combinaisons, chacun dans une seule leçon, dans le bon alphabet
+for (const [unit, script] of [[UNITS[2], /^\p{Script=Hiragana}+$/u], [UNITS[3], /^\p{Script=Katakana}+$/u]] as const) {
+  const kana = unit.lessons.filter(l => l.kind === 'lesson').flatMap(l => l.characters)
+  eq(kana.length, 58, `${unit.id} : 58 sons`)
+  eq(new Set(kana.map(c => c.kana)).size, 58, `${unit.id} : aucun doublon`)
+  eq(new Set(kana.map(c => c.romaji)).size, 58, `${unit.id} : une seule bonne réponse par lecture`)
+  for (const c of kana) if (!script.test(c.kana)) throw new Error(`${unit.id} : ${c.kana} n'est pas du bon alphabet`)
+}
+eq(UNITS[3].lessons.map(l => l.characters.map(c => c.romaji).join()).join('|'), UNITS[2].lessons.map(l => l.characters.map(c => c.romaji).join()).join('|'), 'sons : mêmes lectures dans les deux alphabets')
+
+// Un mot n'utilise que des kana déjà appris dans une leçon précédente ou dans celle-ci
+const known = new Set(['ー'])
+for (const unit of [UNITS[1], UNITS[3]]) for (const l of unit.lessons.filter(l => l.kind === 'lesson')) {
+  for (const c of l.characters) known.add(c.kana)
+  for (const w of l.words) for (const k of w.kana.match(/.[ャュョ]?/gu)!) if (!known.has(k)) throw new Error(`${l.id} : ${w.kana} utilise ${k}, pas encore appris`)
+}
+eq(new Set(ALL_WORDS.map(w => w.kana)).size, ALL_WORDS.length, 'mots uniques')
+eq(new Set(ALL_WORDS.map(w => w.frenchPhonetic)).size, ALL_WORDS.length, 'sens uniques (sinon deux bonnes réponses)')
+
+// Katakana qui se ressemblent : assez de voisins pour 4 choix, aucun kana dans deux groupes
+const twins = LOOKALIKES.groups!.flat()
+eq(new Set(twins.map(c => c.id)).size, twins.length, 'groupes sans doublon')
+for (const g of LOOKALIKES.groups!) eq(g.length, 4, 'groupe de 4')

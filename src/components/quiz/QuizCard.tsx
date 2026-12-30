@@ -90,7 +90,7 @@ export function QuizCard({
           <div
             className={cn(
               'font-jp-serif leading-none mb-3',
-              'text-8xl',
+              question.length <= 2 ? 'text-8xl' : question.length <= 4 ? 'text-6xl' : 'text-4xl',
               phase === 'question' && 'animate-question-3d',
               phase === 'feedback' && isCorrect  && 'text-emerald-600 dark:text-emerald-400',
               phase === 'feedback' && !isCorrect && 'text-red-500 dark:text-red-400',
